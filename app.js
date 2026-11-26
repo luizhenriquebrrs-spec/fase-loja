@@ -24,7 +24,7 @@
   /* ---------- Categorias ---------- */
   const state = { cat: "todas", q: "", sort: "" };
   $("#cats").innerHTML = CATS.map(
-    (c) => `<button class="cat" data-cat="${c.id}" aria-pressed="${c.id === state.cat}">
+    (c, i) => `<button class="cat" style="--i:${i}" data-cat="${c.id}" aria-pressed="${c.id === state.cat}">
       <span class="cat-img ${c.img ? "" : "cat-all"}">${c.img ? `<img src="${c.img}" alt="" loading="lazy">` : "F"}</span>
       ${c.nome}
     </button>`
@@ -56,7 +56,7 @@
     $("#grid").innerHTML = lista
       .map(
         (p, i) => `
-      <li class="card">
+      <li class="card pre">
         <button class="card-img" data-id="${p.id}" aria-label="Ver ${p.nome}">
           <img src="${p.img}" alt="${p.nome}" loading="${i < 4 ? "eager" : "lazy"}" width="600" height="750">
           ${p.cores.length ? `<span class="card-dots">${p.cores.map((c) => `<i style="background:${c.hex}"></i>`).join("")}</span>` : ""}
@@ -67,6 +67,23 @@
       </li>`
       )
       .join("");
+    revealCards();
+  }
+
+  /* ---------- Cards aparecem ao rolar ---------- */
+  const io = "IntersectionObserver" in window
+    ? new IntersectionObserver((ents) => {
+        let n = performance.now() < 1200 ? 6 : 0; // na abertura, espera o topo entrar
+        ents.forEach((en) => {
+          if (!en.isIntersecting) return;
+          en.target.style.setProperty("--d", `${n++ * 70}ms`);
+          en.target.classList.remove("pre");
+          io.unobserve(en.target);
+        });
+      }, { rootMargin: "0px 0px -40px 0px" })
+    : null;
+  function revealCards() {
+    $$("#grid .card").forEach((c) => (io ? io.observe(c) : c.classList.remove("pre")));
   }
   $("#grid").addEventListener("click", (e) => {
     const b = e.target.closest("[data-id]");
@@ -137,10 +154,37 @@
     if (found) found.qtd++;
     else bag.push({ id: sel.id, cor: sel.cor, tam: sel.tam, qtd: 1 });
     saveBag();
+    flyToBag();
     renderBag(true);
     closeSheet($("#productSheet"));
     toast("Adicionada à sacola");
   });
+
+  /* ---------- Foto voa até a sacola ---------- */
+  function flyToBag() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const img = $("#pImg");
+    const r = img.getBoundingClientRect();
+    const clone = img.cloneNode();
+    clone.removeAttribute("id");
+    clone.className = "fly";
+    Object.assign(clone.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    document.body.appendChild(clone);
+    const tx = innerWidth / 2 - (r.left + r.width / 2);
+    const ty = innerHeight - 42 - (r.top + r.height / 2);
+    clone.animate(
+      [
+        { transform: "translate(0,0) scale(1)", opacity: 1 },
+        { transform: `translate(${tx * 0.5}px, ${ty * 0.35}px) scale(.45)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(${tx}px, ${ty}px) scale(.08)`, opacity: 0.4 },
+      ],
+      { duration: 750, easing: "cubic-bezier(.5,0,.3,1)" }
+    ).onfinish = () => {
+      clone.remove();
+      const b = $("#bagbar");
+      b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
+    };
+  }
 
   /* ---------- Sacola ---------- */
   function renderBag(bump) {
