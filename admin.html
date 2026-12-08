@@ -59,6 +59,21 @@
   .danger{color:#B3262B}
   .mini{font-size:13px;color:var(--muted)}
   .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .tabs button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tabs .ct{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:10px;background:var(--cream-2);color:var(--terra);font-size:12px}
+  .tabs button.on .ct{background:#fff}
+  .order{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;background:#fff}
+  .order .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+  .order .hd b{font-weight:500;font-size:16px}
+  .order ul{list-style:none;margin:10px 0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+  .order .ft{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .badge{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--cream-2);color:var(--terra)}
+  .badge.confirmado{background:#E3F0E8;color:var(--ok)}.badge.cancelado{background:#F3E3E3;color:#9b2c2c}
+  .alert{background:#FBF1E3;border:1px solid #EBD3AE;color:#7A5314;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+  .alert[hidden]{display:none}
+  textarea.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
   @media(max-width:760px){
     .edit{grid-template-columns:1fr}
     .hide-m{display:none}
@@ -91,13 +106,29 @@
   <main class="wrap" style="padding-top:26px;padding-bottom:60px">
     <!-- Lista -->
     <section id="listView">
+      <div class="panel" id="ordersPanel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2 class="sec" style="margin:0">Pedidos</h2>
+          <button class="btn ghost sm" id="reloadOrders">Atualizar</button>
+        </div>
+        <p class="hint" style="margin:4px 0 14px">Cada sacola enviada ao WhatsApp aparece aqui. Ao <b>confirmar a venda</b>, o estoque baixa sozinho. Cancelar uma venda confirmada devolve as peças ao estoque.</p>
+        <div class="tabs" id="otabs"></div>
+        <div id="olist"></div>
+      </div>
+
       <div class="panel">
         <h2 class="sec">Configurações da loja</h2>
         <div class="row">
           <div class="field"><label for="sWa">WhatsApp que recebe os pedidos</label><input id="sWa" inputmode="numeric" placeholder="5585999999999"><div class="hint">Com DDI 55 + DDD, só números.</div></div>
           <div class="field"><label for="sIg">Instagram</label><input id="sIg" placeholder="faseconceito"></div>
           <div class="field"><label for="sAv">Aviso no topo da loja (opcional)</label><input id="sAv" placeholder="Ex.: Frete grátis em Fortaleza acima de R$ 100"></div>
+          <div class="field"><label for="sEnt">Faixa: entrega</label><input id="sEnt" placeholder="Entregamos via Uber"></div>
+          <div class="field"><label for="sPag">Faixa: pagamento</label><input id="sPag" placeholder="Pix ou cartão em até 3x"></div>
+          <div class="field"><label for="sParc">Parcelas máximas no cartão</label><select id="sParc"></select></div>
         </div>
+        <div class="field" style="margin-top:14px"><label for="sMed">Guia de medidas (aparece na página de cada peça)</label>
+          <textarea id="sMed" class="mono" rows="6" placeholder="Tamanho; Busto; Comprimento&#10;P; 88 cm; 60 cm&#10;M; 92 cm; 62 cm&#10;G; 98 cm; 64 cm&#10;GG; 104 cm; 66 cm"></textarea>
+          <div class="hint">Uma linha por tamanho, colunas separadas por ponto e vírgula. A primeira linha é o cabeçalho. Deixe vazio para esconder o guia.</div></div>
         <div class="actions"><button class="btn sm" id="saveSettings">Salvar configurações</button></div>
       </div>
 
@@ -109,6 +140,7 @@
             <button class="btn sm" id="newProduct">+ Novo produto</button>
           </div>
         </div>
+        <div class="alert" id="lowAlert" hidden></div>
         <div style="overflow:auto"><table>
           <thead><tr><th></th><th>Produto</th><th class="hide-m">Cores</th><th>Preço</th><th>Estoque</th><th>Visível</th><th></th></tr></thead>
           <tbody id="plist"></tbody>
@@ -168,7 +200,11 @@
     try {
       const st = await S.getSettings();
       $("sWa").value = st.whatsapp || ""; $("sIg").value = st.instagram || ""; $("sAv").value = st.aviso || "";
+      $("sEnt").value = st.entrega || ""; $("sPag").value = st.pagamento || ""; $("sMed").value = st.medidas || "";
+      $("sParc").innerHTML = Array.from({length:12},(_,i)=>i+1).map(n=>`<option value="${n}">${n===1?"Só à vista":n+"x"}</option>`).join("");
+      $("sParc").value = String(st.parcelas || "1");
       await reload();
+      loadOrders();
     } catch(e){ console.error(e); toast("Erro ao carregar dados."); }
   }
   async function reload(){ products = await S.getProducts({includeInactive:true}); renderList(); }
@@ -176,13 +212,18 @@
   $("saveSettings").onclick = async () => {
     const wa = $("sWa").value.replace(/\D/g,"");
     if (wa && wa.length < 12){ toast("Confira o número: 55 + DDD + número."); return; }
-    try { await S.saveSettings({ whatsapp: wa, instagram: $("sIg").value.trim().replace(/^@/,""), aviso: $("sAv").value.trim() }); $("sWa").value = wa; toast("Configurações salvas ✓"); }
+    try { await S.saveSettings({ whatsapp: wa, instagram: $("sIg").value.trim().replace(/^@/,""), aviso: $("sAv").value.trim(),
+      entrega: $("sEnt").value.trim(), pagamento: $("sPag").value.trim(), parcelas: $("sParc").value, medidas: $("sMed").value.trim() }); $("sWa").value = wa; toast("Configurações salvas ✓"); }
     catch(e){ console.error(e); toast("Erro ao salvar."); }
   };
   $("resetDemo").onclick = async (e) => { if(!armed(e.currentTarget,"Confirmar restauração?")) return; await S.resetDemo(); await reload(); toast("Catálogo restaurado."); };
 
   // ---------- lista ----------
   function renderList(){
+    const low = [];
+    products.filter(p=>p.active).forEach(p => p.colors.forEach(c => p.sizes.forEach(sz => { const q = S.qty(p,c.name,sz); if (q>0 && q<=2) low.push(`${p.name} ${c.name}/${sz} (${q})`); })));
+    $("lowAlert").hidden = !low.length;
+    if (low.length) $("lowAlert").textContent = `Estoque baixo (até 2 un.) em ${low.length} ${low.length===1?"variação":"variações"}: ` + low.slice(0,8).join(" · ") + (low.length>8 ? ` e mais ${low.length-8}` : "");
     if (!products.length){ $("plist").innerHTML = '<tr><td colspan="7" class="empty">Nenhum produto cadastrado.</td></tr>'; return; }
     $("plist").innerHTML = products.map(p => {
       const t = S.totalQty(p), img = S.safeUrl(p.image);
@@ -204,6 +245,60 @@
     if (ed) openEdit(products.find(x=>x.id===ed.dataset.ed));
   });
   $("newProduct").onclick = () => openEdit(null);
+
+  // ---------- pedidos ----------
+  let orders = [], otab = "novo";
+  const ST = { novo:"Novos", confirmado:"Confirmados", cancelado:"Cancelados" };
+  async function loadOrders(){
+    try { orders = await S.getOrders(); renderOrders(); }
+    catch(e){ console.error(e); $("olist").innerHTML = '<p class="mini">Não foi possível carregar os pedidos.</p>'; }
+  }
+  $("reloadOrders").onclick = loadOrders;
+  function fmtDate(iso){ const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}); }
+  function renderOrders(){
+    $("otabs").innerHTML = Object.entries(ST).map(([k,l])=>`<button class="${k===otab?"on":""}" data-ot="${k}">${l}<span class="ct">${orders.filter(o=>o.status===k).length}</span></button>`).join("");
+    const list = orders.filter(o=>o.status===otab);
+    if (!list.length){ $("olist").innerHTML = `<p class="mini">Nenhum pedido ${ST[otab].toLowerCase().replace(/s$/,"")} por aqui.</p>`; return; }
+    $("olist").innerHTML = list.map(o => {
+      const items = Array.isArray(o.items) ? o.items : [];
+      return `<div class="order">
+        <div class="hd"><b>${esc(o.customer_name || "Cliente sem nome")}</b><span class="mini">${esc(fmtDate(o.created_at))}</span></div>
+        <ul>${items.map(i=>`<li>${esc(i.qty)}x ${esc(i.name)} — ${esc(i.color)} / ${esc(i.size)}</li>`).join("")}</ul>
+        ${o.note ? `<p class="mini" style="margin-bottom:8px">Obs.: ${esc(o.note)}</p>` : ""}
+        <div class="ft"><span><b style="font-weight:500">${money(o.total)}</b> <span class="mini">· ${esc(o.payment||"")}</span> <span class="badge ${esc(o.status)}">${esc(o.status)}</span></span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap">
+            ${o.status==="novo" ? `<button class="btn ghost sm" data-oc="${esc(o.id)}">Descartar</button><button class="btn sm" data-ok="${esc(o.id)}">Confirmar venda</button>` : ""}
+            ${o.status==="confirmado" ? `<button class="btn ghost sm" data-oc="${esc(o.id)}">Cancelar venda</button>` : ""}
+            ${o.status==="cancelado" ? `<button class="btn ghost sm" data-on="${esc(o.id)}">Reabrir</button>` : ""}
+          </span></div></div>`;
+    }).join("");
+  }
+  $("otabs").addEventListener("click", e => { const b = e.target.closest("[data-ot]"); if (b){ otab = b.dataset.ot; renderOrders(); } });
+  $("olist").addEventListener("click", async e => {
+    const ok = e.target.closest("[data-ok]"), oc = e.target.closest("[data-oc]"), on = e.target.closest("[data-on]");
+    const btn = ok || oc || on; if (!btn) return;
+    const id = btn.dataset.ok || btn.dataset.oc || btn.dataset.on;
+    const o = orders.find(x => String(x.id) === id); if (!o) return;
+    try {
+      if (ok){
+        if (!armed(btn, "Confirmar e baixar estoque?")) return;
+        btn.disabled = true;
+        const warn = await S.adjustStock(o.items, -1);
+        await S.setOrderStatus(o.id, "confirmado");
+        toast(warn.length ? "Venda confirmada. Atenção, faltou estoque: " + warn.join("; ") : "Venda confirmada e estoque atualizado ✓");
+      } else if (oc){
+        const wasConfirmed = o.status === "confirmado";
+        if (!armed(btn, wasConfirmed ? "Devolver peças ao estoque?" : "Descartar pedido?")) return;
+        btn.disabled = true;
+        if (wasConfirmed) await S.adjustStock(o.items, +1);
+        await S.setOrderStatus(o.id, "cancelado");
+        toast(wasConfirmed ? "Venda cancelada e peças devolvidas ao estoque." : "Pedido descartado.");
+      } else if (on){
+        await S.setOrderStatus(o.id, "novo"); toast("Pedido reaberto.");
+      }
+      await reload(); await loadOrders();
+    } catch(err){ console.error(err); btn.disabled = false; toast("Erro: " + (err.message || "tente novamente")); }
+  });
 
   // ---------- edição ----------
   function slug(s){ return s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "produto"; }

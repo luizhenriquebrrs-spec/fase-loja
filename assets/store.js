@@ -37,7 +37,10 @@
     mk("trico", "T-shirt Tricô", 60, [C.terracota], "Malha tricô com etiqueta bordada.", 11),
   ];
 
-  const DEFAULT_SETTINGS = { whatsapp: CFG.DEFAULT_WHATSAPP || "", instagram: CFG.INSTAGRAM || "", aviso: "" };
+  const DEFAULT_SETTINGS = {
+    whatsapp: CFG.DEFAULT_WHATSAPP || "", instagram: CFG.INSTAGRAM || "", aviso: "",
+    entrega: "Entregamos via Uber", pagamento: "Pix ou cartão em até 3x", parcelas: "3", medidas: "",
+  };
 
   const useSupabase = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
   let sb = null;
@@ -158,6 +161,57 @@
     async logout() {
       if (sb) await sb.auth.signOut();
       mem.admin = false; try { sessionStorage.removeItem("fase_admin"); } catch (e) {}
+    },
+
+    // ---------- pedidos ----------
+    async createOrder(o) {
+      const row = {
+        customer_name: String(o.customer_name || "").slice(0, 120),
+        note: String(o.note || "").slice(0, 500),
+        payment: String(o.payment || "").slice(0, 60),
+        items: o.items, total: Number(o.total) || 0, status: "novo",
+      };
+      if (sb) {
+        const { error } = await sb.from("orders").insert(row);
+        if (error) throw error;
+      } else {
+        const list = lsGet("fase_orders", []);
+        list.unshift({ ...row, id: "d" + Date.now(), created_at: new Date().toISOString() });
+        lsSet("fase_orders", list.slice(0, 300));
+      }
+    },
+    async getOrders() {
+      if (sb) {
+        const { data, error } = await sb.from("orders").select("*").order("created_at", { ascending: false }).limit(300);
+        if (error) throw error;
+        return data;
+      }
+      return lsGet("fase_orders", []);
+    },
+    async setOrderStatus(id, status) {
+      if (sb) {
+        const { error } = await sb.from("orders").update({ status }).eq("id", id);
+        if (error) throw error;
+      } else {
+        const list = lsGet("fase_orders", []);
+        const o = list.find((x) => x.id === id); if (o) o.status = status;
+        lsSet("fase_orders", list);
+      }
+    },
+    // aplica delta no estoque (-1 = baixa, +1 = devolve). Retorna avisos de falta.
+    async adjustStock(items, sign) {
+      const products = await Store.getProducts({ includeInactive: true });
+      const warn = [], touched = {};
+      items.forEach((it) => {
+        const p = products.find((x) => x.id === it.id);
+        if (!p) { warn.push(it.name + " (produto não existe mais)"); return; }
+        const k = it.color + "|" + it.size, cur = Number(p.stock[k] || 0);
+        let next = cur + sign * Number(it.qty || 0);
+        if (next < 0) { warn.push(`${p.name} ${it.color}/${it.size}: tinha ${cur}, pedido ${it.qty}`); next = 0; }
+        p.stock[k] = next; touched[p.id] = p;
+      });
+      for (const p of Object.values(touched)) await Store.saveProduct(p);
+      return warn;
     },
 
     async resetDemo() { lsSet("fase_products", JSON.parse(JSON.stringify(SEED))); lsSet("fase_settings", {}); },
