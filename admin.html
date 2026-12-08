@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FASE · Administração</title>
+<meta name="claude:search" content="Painel administrativo da loja FASE para editar produtos, preços, fotos, cores, tamanhos e quantidades em estoque, e o WhatsApp que recebe pedidos. Grade de estoque por cor e tamanho. Backoffice de catálogo.">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jost@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jost@5/500.css">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  body{background:#EFE7DD}
+  .adm-top .wrap{height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .adm-top{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .adm-top img{height:32px}
+  .adm-top .r{display:flex;gap:8px;align-items:center}
+  .pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--cream-2);color:var(--terra)}
+  h1{font-family:var(--serif);font-size:34px;color:var(--terra);font-weight:600;line-height:1.1}
+  h2.sec{font-family:var(--serif);font-size:26px;color:var(--terra);font-weight:600;margin-bottom:14px}
+  .panel{background:var(--paper);border-radius:16px;padding:22px;margin-bottom:22px}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .login{max-width:380px;margin:12vh auto;display:flex;flex-direction:column;gap:14px;text-align:center}
+  .login img{width:200px;margin:0 auto 6px}
+  .err{color:#B3262B;font-size:14px;min-height:20px}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;font-weight:500}
+  td{padding:10px;border-top:1px solid var(--line);vertical-align:middle;font-size:15px}
+  td img{width:54px;height:54px;border-radius:10px;object-fit:cover}
+  .stk{font-weight:500}.stk.z{color:#B3262B}.stk.l{color:var(--gold)}
+  .sw-mini{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.2);margin-right:3px;vertical-align:middle}
+  .switch{position:relative;width:42px;height:24px;border-radius:12px;background:#cfc3b8;transition:.2s;flex:none}
+  .switch.on{background:var(--ok)}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+  .switch.on::after{left:21px}
+  .edit{display:grid;grid-template-columns:240px 1fr;gap:24px}
+  .imgbox{display:flex;flex-direction:column;gap:10px}
+  .imgbox .prev{aspect-ratio:1/1;border-radius:14px;background:var(--cream-2);overflow:hidden;display:grid;place-items:center;color:var(--muted);font-size:13px}
+  .imgbox .prev img{width:100%;height:100%;object-fit:cover}
+  .colors{display:flex;flex-direction:column;gap:8px}
+  .crow{display:flex;gap:8px;align-items:center}
+  .crow input[type=color]{width:44px;height:40px;padding:2px;border-radius:10px;border:1px solid var(--line);background:#fff}
+  .crow input[type=text]{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#fff}
+  .icon{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:16px;display:grid;place-items:center;flex:none}
+  .icon:hover{background:#fbeeee;color:#B3262B}
+  .sizes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .szc{display:inline-flex;align-items:center;gap:6px;padding:7px 8px 7px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:500}
+  .szc button{width:22px;height:22px;border-radius:50%;background:var(--cream-2);font-size:13px}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .presets button{font-size:12px;padding:5px 10px;border-radius:999px;border:1px dashed var(--sand)}
+  .matrix{overflow:auto}
+  .matrix table td,.matrix table th{text-align:center;padding:6px}
+  .matrix table th:first-child,.matrix table td:first-child{text-align:left}
+  .matrix input{width:64px;padding:8px;border-radius:8px;border:1px solid var(--line);text-align:center;background:#fff}
+  .matrix input.z{background:#fbeeee;border-color:#e7b9b9}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:20px;align-items:center}
+  .danger{color:#B3262B}
+  .mini{font-size:13px;color:var(--muted)}
+  .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  @media(max-width:760px){
+    .edit{grid-template-columns:1fr}
+    .hide-m{display:none}
+    td,th{padding:8px 6px}
+  }
+</style>
+</head>
+<body>
+
+<div id="loginView" hidden>
+  <form class="login panel" id="loginForm">
+    <img src="img/logo.png" alt="FASE">
+    <h1 style="font-size:28px">Área administrativa</h1>
+    <div class="field" id="emailField"><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username"></div>
+    <div class="field"><label for="lPass">Senha</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+    <div class="err" id="lErr"></div>
+    <button class="btn" type="submit">Entrar</button>
+    <button type="button" class="mini" id="signupBtn" hidden style="text-decoration:underline">Primeiro acesso? Criar minha senha</button>
+    <p class="mini" id="demoHint" hidden>Modo demonstração — senha definida em <code>assets/config.js</code>.</p>
+    <a class="mini" href="index.html">← voltar para a loja</a>
+  </form>
+</div>
+
+<div id="appView" hidden>
+  <header class="adm-top"><div class="wrap">
+    <div style="display:flex;align-items:center;gap:12px"><img src="img/logo.png" alt="FASE"><span class="pill" id="modePill"></span></div>
+    <div class="r"><a class="btn ghost sm" href="index.html" target="_blank">Ver loja ↗</a><button class="btn ghost sm" id="logout">Sair</button></div>
+  </div></header>
+
+  <main class="wrap" style="padding-top:26px;padding-bottom:60px">
+    <!-- Lista -->
+    <section id="listView">
+      <div class="panel">
+        <h2 class="sec">Configurações da loja</h2>
+        <div class="row">
+          <div class="field"><label for="sWa">WhatsApp que recebe os pedidos</label><input id="sWa" inputmode="numeric" placeholder="5585999999999"><div class="hint">Com DDI 55 + DDD, só números.</div></div>
+          <div class="field"><label for="sIg">Instagram</label><input id="sIg" placeholder="faseconceito"></div>
+          <div class="field"><label for="sAv">Aviso no topo da loja (opcional)</label><input id="sAv" placeholder="Ex.: Frete grátis em Fortaleza acima de R$ 100"></div>
+        </div>
+        <div class="actions"><button class="btn sm" id="saveSettings">Salvar configurações</button></div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <h2 class="sec" style="margin:0">Produtos</h2>
+          <div style="display:flex;gap:8px">
+            <button class="btn ghost sm" id="resetDemo" hidden>Restaurar catálogo original</button>
+            <button class="btn sm" id="newProduct">+ Novo produto</button>
+          </div>
+        </div>
+        <div style="overflow:auto"><table>
+          <thead><tr><th></th><th>Produto</th><th class="hide-m">Cores</th><th>Preço</th><th>Estoque</th><th>Visível</th><th></th></tr></thead>
+          <tbody id="plist"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- Edição -->
+    <section id="editView" hidden></section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
+<script src="assets/store.js"></script>
+<script>
+(function(){
+  const S = window.FaseStore, esc = S.esc, money = S.money;
+  const $ = (id) => document.getElementById(id);
+  let products = [], edit = null;
+
+  // confirmação em dois cliques (sem confirm(), que é bloqueado em alguns ambientes)
+  function armed(btn, label){
+    if (btn.dataset.armed==="1"){ btn.dataset.armed=""; return true; }
+    btn.dataset.armed="1"; const orig=btn.textContent; btn.textContent=label;
+    setTimeout(()=>{ if(btn.dataset.armed==="1"){ btn.dataset.armed=""; btn.textContent=orig; } },3500);
+    return false;
+  }
+  function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),2400); }
+  const safeHex = (h) => /^#[0-9a-fA-F]{6}$/.test(h||"") ? h : "#cccccc";
+
+  // ---------- auth ----------
+  async function start(){
+    $("modePill").textContent = S.mode==="demo" ? "modo demonstração" : "online";
+    if (S.mode!=="demo") $("signupBtn").hidden = false;
+    if (S.mode==="demo"){ $("emailField").hidden = true; $("demoHint").hidden = false; $("resetDemo").hidden = false; }
+    const s = await S.session();
+    if (s) showApp(); else { $("loginView").hidden = false; }
+  }
+  $("loginForm").onsubmit = async (e) => {
+    e.preventDefault(); $("lErr").textContent = "";
+    try { await S.login($("lEmail").value.trim(), $("lPass").value); $("loginView").hidden = true; showApp(); }
+    catch(err){ $("lErr").textContent = err.message || "Falha no login."; }
+  };
+  $("signupBtn").onclick = async () => {
+    const em = $("lEmail").value.trim(), pw = $("lPass").value;
+    if (!em || pw.length < 8){ $("lErr").textContent = "Preencha o e-mail e uma senha com 8+ caracteres, depois clique aqui."; return; }
+    try { await S.signup(em, pw); $("lErr").style.color = "var(--ok)"; $("lErr").textContent = "Pronto! Confirme pelo link enviado ao seu e-mail e depois entre."; }
+    catch(err){ $("lErr").textContent = err.message || "Não foi possível criar o acesso."; }
+  };
+  $("logout").onclick = async () => { await S.logout(); location.reload(); };
+
+  async function showApp(){
+    $("appView").hidden = false;
+    try {
+      const st = await S.getSettings();
+      $("sWa").value = st.whatsapp || ""; $("sIg").value = st.instagram || ""; $("sAv").value = st.aviso || "";
+      await reload();
+    } catch(e){ console.error(e); toast("Erro ao carregar dados."); }
+  }
+  async function reload(){ products = await S.getProducts({includeInactive:true}); renderList(); }
+
+  $("saveSettings").onclick = async () => {
+    const wa = $("sWa").value.replace(/\D/g,"");
+    if (wa && wa.length < 12){ toast("Confira o número: 55 + DDD + número."); return; }
+    try { await S.saveSettings({ whatsapp: wa, instagram: $("sIg").value.trim().replace(/^@/,""), aviso: $("sAv").value.trim() }); $("sWa").value = wa; toast("Configurações salvas ✓"); }
+    catch(e){ console.error(e); toast("Erro ao salvar."); }
+  };
+  $("resetDemo").onclick = async (e) => { if(!armed(e.currentTarget,"Confirmar restauração?")) return; await S.resetDemo(); await reload(); toast("Catálogo restaurado."); };
+
+  // ---------- lista ----------
+  function renderList(){
+    if (!products.length){ $("plist").innerHTML = '<tr><td colspan="7" class="empty">Nenhum produto cadastrado.</td></tr>'; return; }
+    $("plist").innerHTML = products.map(p => {
+      const t = S.totalQty(p), img = S.safeUrl(p.image);
+      return `<tr>
+        <td>${img?`<img src="${esc(img)}" alt="">`:""}</td>
+        <td><b style="font-weight:500">${esc(p.name)}</b><div class="mini">${p.sizes.map(esc).join(" · ")}</div></td>
+        <td class="hide-m">${p.colors.map(c=>`<span class="sw-mini" title="${esc(c.name)}" style="background:${esc(safeHex(c.hex))}"></span>`).join("")}</td>
+        <td>${money(p.price)}</td>
+        <td><span class="stk ${t<=0?"z":t<=3?"l":""}">${t}</span> <span class="mini">un.</span></td>
+        <td><button class="switch ${p.active?"on":""}" data-tg="${esc(p.id)}" aria-label="Visível na loja"></button></td>
+        <td><button class="btn ghost sm" data-ed="${esc(p.id)}">Editar</button></td>
+      </tr>`;
+    }).join("");
+  }
+  $("plist").addEventListener("click", async e => {
+    const tg = e.target.closest("[data-tg]"), ed = e.target.closest("[data-ed]");
+    if (tg){ const p = products.find(x=>x.id===tg.dataset.tg); p.active = !p.active; tg.classList.toggle("on", p.active);
+      try{ await S.saveProduct(p); toast(p.active?"Produto visível na loja":"Produto oculto da loja"); }catch(err){ p.active=!p.active; tg.classList.toggle("on",p.active); toast("Erro ao salvar."); } }
+    if (ed) openEdit(products.find(x=>x.id===ed.dataset.ed));
+  });
+  $("newProduct").onclick = () => openEdit(null);
+
+  // ---------- edição ----------
+  function slug(s){ return s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "produto"; }
+
+  function openEdit(p){
+    const isNew = !p;
+    p = p ? JSON.parse(JSON.stringify(p)) : { id:"", name:"", price:0, description:"", image:"", active:true, sort:(products.reduce((m,x)=>Math.max(m,x.sort),0)+1), colors:[{name:"Preta",hex:"#1D1D1D"}], sizes:["P","M","G","GG"], stock:{} };
+    edit = { isNew, p, colors: p.colors.map(c=>({name:c.name, hex:safeHex(c.hex)})), sizes: p.sizes.slice(),
+      matrix: p.colors.map(c => { const r={}; p.sizes.forEach(s=>r[s]=Number(p.stock[c.name+"|"+s]||0)); return r; }) };
+    $("listView").hidden = true; $("editView").hidden = false; drawEdit(); window.scrollTo(0,0);
+  }
+  function closeEdit(){ edit=null; $("editView").hidden = true; $("listView").hidden = false; }
+
+  function drawEdit(){
+    const p = edit.p, img = S.safeUrl(p.image);
+    $("editView").innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+        <button class="btn ghost sm" data-a="back">← Voltar</button>
+        <h1>${edit.isNew?"Novo produto":esc(p.name)}</h1>
+      </div>
+      <div class="panel"><div class="edit">
+        <div class="imgbox">
+          <div class="prev">${img?`<img src="${esc(img)}" alt="">`:"Sem foto"}</div>
+          <label class="btn ghost sm" style="cursor:pointer">Trocar foto<input type="file" accept="image/*" id="fImg" hidden></label>
+          <div class="toggle-row" style="display:flex;align-items:center;gap:10px"><button class="switch ${p.active?"on":""}" data-a="active"></button><span class="mini">Visível na loja</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="row">
+            <div class="field"><label for="fName">Nome</label><input id="fName" value="${esc(p.name)}"></div>
+            <div class="field"><label for="fPrice">Preço (R$)</label><input id="fPrice" type="number" step="0.01" min="0" value="${esc(p.price)}"></div>
+            <div class="field"><label for="fSort">Ordem no catálogo</label><input id="fSort" type="number" value="${esc(p.sort)}"></div>
+          </div>
+          <div class="field"><label for="fDesc">Descrição</label><textarea id="fDesc" rows="2">${esc(p.description)}</textarea></div>
+        </div>
+      </div></div>
+
+      <div class="panel">
+        <div class="row" style="align-items:start">
+          <div>
+            <h2 class="sec">Cores</h2>
+            <div class="colors" id="colors">${edit.colors.map((c,i)=>`
+              <div class="crow"><input type="color" value="${esc(c.hex)}" data-ch="${i}" aria-label="Cor"><input type="text" value="${esc(c.name)}" data-cn="${i}" placeholder="Nome da cor"><button class="icon" data-crm="${i}" title="Remover cor">✕</button></div>`).join("")}
+            </div>
+            <button class="btn ghost sm" data-a="addColor" style="margin-top:10px">+ Adicionar cor</button>
+          </div>
+          <div>
+            <h2 class="sec">Tamanhos</h2>
+            <div class="sizes">${edit.sizes.map((s,i)=>`<span class="szc">${esc(s)}<button data-srm="${i}" title="Remover">✕</button></span>`).join("")}
+              <input id="newSize" placeholder="+ tam." style="width:80px;padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:#fff">
+            </div>
+            <div class="presets"><span class="mini">Atalhos:</span>
+              <button data-pre="P,M,G,GG">P M G GG</button><button data-pre="PP,P,M,G,GG">PP–GG</button><button data-pre="P,M,G,GG,G1,G2">até G2</button><button data-pre="Único">Tam. único</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2 class="sec" style="margin:0">Quantidades em estoque</h2>
+          <div style="display:flex;gap:6px;align-items:center"><span class="mini">Preencher tudo com</span><input id="fillAll" type="number" min="0" value="0" style="width:64px;padding:7px;border-radius:8px;border:1px solid var(--line);text-align:center"><button class="btn ghost sm" data-a="fill">Aplicar</button></div>
+        </div>
+        <p class="hint">Variações com 0 aparecem como indisponíveis para o cliente.</p>
+        <div class="matrix" style="margin-top:12px">${edit.colors.length && edit.sizes.length ? `<table>
+          <thead><tr><th>Cor \\ Tam.</th>${edit.sizes.map(s=>`<th>${esc(s)}</th>`).join("")}<th>Total</th></tr></thead>
+          <tbody>${edit.colors.map((c,ci)=>{ const tot = edit.sizes.reduce((a,s)=>a+(Number(edit.matrix[ci][s])||0),0);
+            return `<tr><td><span class="sw-mini" style="background:${esc(c.hex)}"></span>${esc(c.name||"(sem nome)")}</td>
+            ${edit.sizes.map(s=>{ const v=Number(edit.matrix[ci][s])||0; return `<td><input type="number" min="0" value="${v}" class="${v<=0?"z":""}" data-mc="${ci}" data-ms="${esc(s)}"></td>`; }).join("")}
+            <td><b style="font-weight:500">${tot}</b></td></tr>`; }).join("")}</tbody></table>` : '<p class="mini">Adicione ao menos uma cor e um tamanho.</p>'}
+        </div>
+      </div>
+
+      <div class="actions">
+        ${edit.isNew?"":`<button class="btn ghost sm danger" data-a="del">Excluir produto</button>`}
+        <span style="flex:1"></span>
+        <button class="btn ghost" data-a="back">Cancelar</button>
+        <button class="btn" data-a="save">Salvar produto</button>
+      </div>`;
+  }
+
+  function syncFields(){
+    if (!edit || !$("fName")) return;
+    edit.p.name = $("fName").value; edit.p.price = parseFloat($("fPrice").value)||0;
+    edit.p.sort = parseInt($("fSort").value)||0; edit.p.description = $("fDesc").value;
+  }
+
+  $("editView").addEventListener("input", e => {
+    const t = e.target;
+    if (t.dataset.cn!==undefined) edit.colors[+t.dataset.cn].name = t.value;
+    if (t.dataset.ch!==undefined) edit.colors[+t.dataset.ch].hex = t.value;
+    if (t.dataset.mc!==undefined){
+      const ci = +t.dataset.mc, v = Math.max(0, parseInt(t.value)||0); edit.matrix[ci][t.dataset.ms] = v; t.classList.toggle("z", v<=0);
+      const tot = edit.sizes.reduce((a,s)=>a+(Number(edit.matrix[ci][s])||0),0);
+      const cell = t.closest("tr").lastElementChild; if (cell) cell.firstElementChild.textContent = tot;
+    }
+  });
+  $("editView").addEventListener("change", async e => {
+    const t = e.target;
+    if (t.dataset.cn!==undefined || t.dataset.ch!==undefined){ syncFields(); drawEdit(); }
+    if (t.id==="fImg" && t.files[0]){
+      syncFields(); toast("Enviando foto…");
+      try{ edit.p.image = await S.uploadImage(t.files[0]); drawEdit(); toast("Foto atualizada ✓"); }
+      catch(err){ console.error(err); toast("Erro ao enviar a foto."); }
+    }
+  });
+  $("editView").addEventListener("keydown", e => {
+    if (e.target.id==="newSize" && e.key==="Enter"){ e.preventDefault(); addSize(e.target.value); }
+  });
+  $("editView").addEventListener("focusout", e => { if (e.target.id==="newSize" && e.target.value.trim()) addSize(e.target.value); });
+  function addSize(v){
+    v = v.trim().toUpperCase(); if(!v) return;
+    if (edit.sizes.includes(v)){ toast("Tamanho já existe."); return; }
+    syncFields(); edit.sizes.push(v); edit.matrix.forEach(r=>r[v]=r[v]||0); drawEdit();
+  }
+
+  $("editView").addEventListener("click", async e => {
+    const t = e.target.closest("button"); if(!t) return;
+    const a = t.dataset.a;
+    if (a==="back") return closeEdit();
+    syncFields();
+    if (a==="active"){ edit.p.active = !edit.p.active; return drawEdit(); }
+    if (a==="addColor"){ edit.colors.push({name:"",hex:"#cccccc"}); const r={}; edit.sizes.forEach(s=>r[s]=0); edit.matrix.push(r); drawEdit(); const ins=document.querySelectorAll("[data-cn]"); ins[ins.length-1].focus(); return; }
+    if (t.dataset.crm!==undefined){ const i=+t.dataset.crm; edit.colors.splice(i,1); edit.matrix.splice(i,1); return drawEdit(); }
+    if (t.dataset.srm!==undefined){ edit.sizes.splice(+t.dataset.srm,1); return drawEdit(); }
+    if (t.dataset.pre){ edit.sizes = t.dataset.pre.split(","); edit.matrix.forEach(r=>edit.sizes.forEach(s=>r[s]=r[s]||0)); return drawEdit(); }
+    if (a==="fill"){ const v=Math.max(0,parseInt($("fillAll").value)||0); edit.matrix.forEach(r=>edit.sizes.forEach(s=>r[s]=v)); return drawEdit(); }
+    if (a==="del"){
+      if (!armed(t,"Clique de novo para excluir")) return;
+      try{ await S.deleteProduct(edit.p.id); await reload(); closeEdit(); toast("Produto excluído."); }catch(err){ console.error(err); toast("Erro ao excluir."); }
+      return;
+    }
+    if (a==="save") return save();
+  });
+
+  async function save(){
+    const p = edit.p;
+    if (!p.name.trim()){ toast("Dê um nome ao produto."); return; }
+    const names = edit.colors.map(c=>c.name.trim());
+    if (names.some(n=>!n)){ toast("Toda cor precisa de um nome."); return; }
+    if (new Set(names.map(n=>n.toLowerCase())).size !== names.length){ toast("Há cores com nome repetido."); return; }
+    const stock = {};
+    edit.colors.forEach((c,ci)=>edit.sizes.forEach(s=>{ stock[c.name.trim()+"|"+s] = Math.max(0, Number(edit.matrix[ci][s])||0); }));
+    const out = { ...p, name:p.name.trim(), colors: edit.colors.map(c=>({name:c.name.trim(),hex:c.hex})), sizes: edit.sizes.slice(), stock };
+    if (edit.isNew){ let base = slug(out.name), id = base, n = 2; while (products.some(x=>x.id===id)) id = base+"-"+(n++); out.id = id; }
+    try{ await S.saveProduct(out); await reload(); closeEdit(); toast("Produto salvo ✓"); }
+    catch(err){ console.error(err); toast(/row-level|permission|policy/i.test(err.message||"") ? "Este e-mail não tem permissão de administrador." : "Erro ao salvar: " + (err.message||"")); }
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
