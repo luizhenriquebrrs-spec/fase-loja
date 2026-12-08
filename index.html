@@ -103,8 +103,7 @@
   }
 
   function renderFilters(){
-    const prices = [...new Set(products.map(p=>p.price))].sort((a,b)=>a-b);
-    const opts = [["todas","Todas"],["disp","Disponíveis"], ...prices.map(v=>["p"+v, money(v)])];
+    const opts = [["todas","Todas"],["disp","Disponíveis"]];
     $("filters").innerHTML = opts.map(([k,l])=>`<button class="chip ${k===filter?"on":""}" data-f="${esc(k)}">${esc(l)}</button>`).join("");
   }
   $("filters").addEventListener("click", e => { const b=e.target.closest("[data-f]"); if(!b) return; filter=b.dataset.f; renderFilters(); renderGrid(); });
@@ -112,7 +111,6 @@
   function renderGrid(){
     let list = products;
     if (filter==="disp") list = list.filter(p=>S.totalQty(p)>0);
-    else if (filter.startsWith("p")) list = list.filter(p=>"p"+p.price===filter);
     if (!list.length){ $("grid").innerHTML='<div class="empty">Nenhuma peça por aqui no momento.</div>'; return; }
     $("grid").innerHTML = list.map(p => {
       const tot = S.totalQty(p), img = S.safeUrl(p.image);
