@@ -122,8 +122,6 @@
           <div class="field"><label for="sWa">WhatsApp que recebe os pedidos</label><input id="sWa" inputmode="numeric" placeholder="5585999999999"><div class="hint">Com DDI 55 + DDD, só números.</div></div>
           <div class="field"><label for="sIg">Instagram</label><input id="sIg" placeholder="faseconceito"></div>
           <div class="field"><label for="sAv">Aviso no topo da loja (opcional)</label><input id="sAv" placeholder="Ex.: Frete grátis em Fortaleza acima de R$ 100"></div>
-          <div class="field"><label for="sEnt">Faixa: entrega</label><input id="sEnt" placeholder="Entregamos via Uber"></div>
-          <div class="field"><label for="sPag">Faixa: pagamento</label><input id="sPag" placeholder="Pix ou cartão em até 3x"></div>
           <div class="field"><label for="sParc">Parcelas máximas no cartão</label><select id="sParc"></select></div>
         </div>
         <div class="field" style="margin-top:14px"><label for="sMed">Guia de medidas (aparece na página de cada peça)</label>
@@ -200,7 +198,7 @@
     try {
       const st = await S.getSettings();
       $("sWa").value = st.whatsapp || ""; $("sIg").value = st.instagram || ""; $("sAv").value = st.aviso || "";
-      $("sEnt").value = st.entrega || ""; $("sPag").value = st.pagamento || ""; $("sMed").value = st.medidas || "";
+      $("sMed").value = st.medidas || "";
       $("sParc").innerHTML = Array.from({length:12},(_,i)=>i+1).map(n=>`<option value="${n}">${n===1?"Só à vista":n+"x"}</option>`).join("");
       $("sParc").value = String(st.parcelas || "1");
       await reload();
@@ -213,7 +211,7 @@
     const wa = $("sWa").value.replace(/\D/g,"");
     if (wa && wa.length < 12){ toast("Confira o número: 55 + DDD + número."); return; }
     try { await S.saveSettings({ whatsapp: wa, instagram: $("sIg").value.trim().replace(/^@/,""), aviso: $("sAv").value.trim(),
-      entrega: $("sEnt").value.trim(), pagamento: $("sPag").value.trim(), parcelas: $("sParc").value, medidas: $("sMed").value.trim() }); $("sWa").value = wa; toast("Configurações salvas ✓"); }
+      parcelas: $("sParc").value, medidas: $("sMed").value.trim() }); $("sWa").value = wa; toast("Configurações salvas ✓"); }
     catch(e){ console.error(e); toast("Erro ao salvar."); }
   };
   $("resetDemo").onclick = async (e) => { if(!armed(e.currentTarget,"Confirmar restauração?")) return; await S.resetDemo(); await reload(); toast("Catálogo restaurado."); };
