@@ -162,7 +162,7 @@ a{color:inherit}
 .promo-btn:hover{background:#fff}
 .promo-tx .promo-note{font-size:12px;color:#D9AEB0;margin-top:-2px}
 .promo-img{height:100%;min-height:280px;background:#F3E3DC}
-.promo-img img{width:100%;height:100%;object-fit:cover}
+.promo-img img{width:100%;height:100%;object-fit:cover;object-position:center 30%}
 .promo-tag{left:auto;right:12px;background:#741A26}
 .promo-line{margin-top:8px;font-size:14px;color:#741A26;background:#F9E4E5;border-radius:10px;padding:7px 12px;display:inline-block}
 .drawer .sub{display:flex;justify-content:space-between;font-size:15px;color:var(--muted)}
@@ -171,6 +171,6 @@ a{color:inherit}
 .promo-hint{background:#F9E4E5;color:#741A26;border-radius:10px;padding:9px 12px;font-size:14px}
 @media(max-width:760px){
   .promo-in{grid-template-columns:1fr}
-  .promo-img{order:-1;min-height:0;aspect-ratio:2/1}
+  .promo-img{order:-1;min-height:0;aspect-ratio:4/3}
   .promo-tx{padding:24px 22px 26px}
 }
