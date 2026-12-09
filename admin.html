@@ -121,7 +121,7 @@
           <h2 class="sec" style="margin:0">Promoção</h2>
           <div style="display:flex;align-items:center;gap:10px"><span class="mini" id="prState">Desligada</span><button class="switch" id="prOn" aria-label="Promoção ligada"></button></div>
         </div>
-        <p class="hint" style="margin:4px 0 14px">Leve X peças por R$ Y. O desconto entra sozinho na sacola, sempre nas peças mais caras primeiro. Escolha quais produtos participam editando cada um (por padrão, todos participam).</p>
+        <p class="hint" style="margin:4px 0 14px">Leve X peças por R$ Y. O desconto entra sozinho na sacola, sempre nas peças mais caras primeiro. Escolha quais produtos participam editando cada um (botão "Participa da promoção"). Produto novo entra fora da promoção.</p>
         <div class="row">
           <div class="field"><label for="prQ">Quantidade de peças</label><input id="prQ" type="number" min="2" max="20"></div>
           <div class="field"><label for="prP">Preço do combo (R$)</label><input id="prP" type="number" min="1" step="0.01"></div>
@@ -334,7 +334,7 @@
 
   function openEdit(p){
     const isNew = !p;
-    p = p ? JSON.parse(JSON.stringify(p)) : { id:"", name:"", price:0, description:"", image:"", active:true, promo:true, sort:(products.reduce((m,x)=>Math.max(m,x.sort),0)+1), colors:[{name:"Preta",hex:"#1D1D1D"}], sizes:["P","M","G","GG"], stock:{} };
+    p = p ? JSON.parse(JSON.stringify(p)) : { id:"", name:"", price:0, description:"", image:"", active:true, promo:false, sort:(products.reduce((m,x)=>Math.max(m,x.sort),0)+1), colors:[{name:"Preta",hex:"#1D1D1D"}], sizes:["P","M","G","GG"], stock:{} };
     edit = { isNew, p, colors: p.colors.map(c=>({name:c.name, hex:safeHex(c.hex)})), sizes: p.sizes.slice(),
       matrix: p.colors.map(c => { const r={}; p.sizes.forEach(s=>r[s]=Number(p.stock[c.name+"|"+s]||0)); return r; }) };
     $("listView").hidden = true; $("editView").hidden = false; drawEdit(); window.scrollTo(0,0);
@@ -353,7 +353,7 @@
           <div class="prev">${img?`<img src="${esc(img)}" alt="">`:"Sem foto"}</div>
           <label class="btn ghost sm" style="cursor:pointer">Trocar foto<input type="file" accept="image/*" id="fImg" hidden></label>
           <div class="toggle-row" style="display:flex;align-items:center;gap:10px"><button class="switch ${p.active?"on":""}" data-a="active"></button><span class="mini">Visível na loja</span></div>
-          <div class="toggle-row" style="display:flex;align-items:center;gap:10px"><button class="switch ${p.promo!==false?"on":""}" data-a="promo"></button><span class="mini">Participa da promoção</span></div>
+          <div class="toggle-row" style="display:flex;align-items:center;gap:10px"><button class="switch ${p.promo===true?"on":""}" data-a="promo"></button><span class="mini">Participa da promoção</span></div>
         </div>
         <div style="display:flex;flex-direction:column;gap:14px">
           <div class="row">
@@ -450,7 +450,7 @@
     if (a==="back") return closeEdit();
     syncFields();
     if (a==="active"){ edit.p.active = !edit.p.active; return drawEdit(); }
-    if (a==="promo"){ edit.p.promo = edit.p.promo===false; return drawEdit(); }
+    if (a==="promo"){ edit.p.promo = edit.p.promo!==true; return drawEdit(); }
     if (a==="addColor"){ edit.colors.push({name:"",hex:"#cccccc"}); const r={}; edit.sizes.forEach(s=>r[s]=0); edit.matrix.push(r); drawEdit(); const ins=document.querySelectorAll("[data-cn]"); ins[ins.length-1].focus(); return; }
     if (t.dataset.crm!==undefined){ const i=+t.dataset.crm; edit.colors.splice(i,1); edit.matrix.splice(i,1); return drawEdit(); }
     if (t.dataset.srm!==undefined){ edit.sizes.splice(+t.dataset.srm,1); return drawEdit(); }

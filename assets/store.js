@@ -20,7 +20,7 @@
   function mk(id, name, price, colors, desc, sort) {
     const stock = {};
     colors.forEach((c) => SIZES.forEach((s) => (stock[c.name + "|" + s] = 5)));
-    return { id, name, price, description: desc, image: "img/" + id + ".jpg", active: true, sort, colors, sizes: SIZES.slice(), stock };
+    return { id, name, price, description: desc, image: "img/" + id + ".jpg", active: true, promo: price === 40, sort, colors, sizes: SIZES.slice(), stock };
   }
 
   const SEED = [
@@ -60,7 +60,7 @@
   function normalize(p) {
     return {
       id: p.id, name: p.name || "", price: Number(p.price) || 0, description: p.description || "",
-      image: p.image || "", active: p.active !== false, promo: p.promo !== false, sort: Number(p.sort) || 0,
+      image: p.image || "", active: p.active !== false, promo: p.promo === true, sort: Number(p.sort) || 0,
       colors: Array.isArray(p.colors) ? p.colors : [], sizes: Array.isArray(p.sizes) ? p.sizes : [],
       stock: p.stock && typeof p.stock === "object" ? p.stock : {},
     };
