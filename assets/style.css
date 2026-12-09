@@ -147,3 +147,30 @@ a{color:inherit}
 .flbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:2px}
 .sz-chip{min-width:44px;text-align:center}
 @media(max-width:560px){.fsep{flex-basis:100%;height:0;margin:2px 0}}
+
+/* banner promoção */
+.promo{--wine:#741A26;--blush:#F4C9CD;padding:0 20px;margin-top:6px}
+.promo-in{max-width:1180px;margin:0 auto;background:var(--wine);color:#FBEDEA;border-radius:24px;overflow:hidden;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;position:relative}
+.promo-in::before{content:"";position:absolute;width:300px;height:300px;border-radius:50%;background:rgba(244,201,205,.10);left:-110px;bottom:-150px}
+.promo-tx{padding:36px 40px;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.promo-pill{background:var(--blush);color:var(--wine);font-weight:500;font-size:13px;letter-spacing:.1em;text-transform:uppercase;padding:7px 16px;border-radius:999px}
+.promo-h{font-family:var(--sans);font-weight:600;font-size:clamp(34px,4.4vw,54px);line-height:1;letter-spacing:-.01em;color:#fff}
+.promo-h small{display:block;font-size:.36em;font-weight:500;letter-spacing:.14em;text-transform:uppercase;margin:10px 0 6px;color:var(--blush)}
+.promo-h em{font-style:normal;display:inline-block;background:#FBEDEA;color:var(--wine);border-radius:999px;padding:4px 22px 6px;font-size:1.05em}
+.promo-tx p{font-size:15px;color:#F3D9D6;max-width:420px}
+.promo-btn{display:inline-flex;align-items:center;gap:8px;background:var(--blush);color:var(--wine);text-decoration:none;font-weight:600;padding:13px 24px;border-radius:999px;margin-top:4px}
+.promo-btn:hover{background:#fff}
+.promo-tx .promo-note{font-size:12px;color:#D9AEB0;margin-top:-2px}
+.promo-img{height:100%;min-height:280px;background:#F3E3DC}
+.promo-img img{width:100%;height:100%;object-fit:cover}
+.promo-tag{left:auto;right:12px;background:#741A26}
+.promo-line{margin-top:8px;font-size:14px;color:#741A26;background:#F9E4E5;border-radius:10px;padding:7px 12px;display:inline-block}
+.drawer .sub{display:flex;justify-content:space-between;font-size:15px;color:var(--muted)}
+.drawer .sub.disc{color:#741A26;font-weight:500}
+.drawer .sub[hidden],.promo-hint[hidden]{display:none}
+.promo-hint{background:#F9E4E5;color:#741A26;border-radius:10px;padding:9px 12px;font-size:14px}
+@media(max-width:760px){
+  .promo-in{grid-template-columns:1fr}
+  .promo-img{order:-1;min-height:0;aspect-ratio:2/1}
+  .promo-tx{padding:24px 22px 26px}
+}

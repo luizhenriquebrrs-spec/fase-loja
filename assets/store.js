@@ -40,6 +40,8 @@
   const DEFAULT_SETTINGS = {
     whatsapp: CFG.DEFAULT_WHATSAPP || "", instagram: CFG.INSTAGRAM || "", aviso: "",
     entrega: "Entregamos via Uber", pagamento: "Pix ou cartão em até 3x", parcelas: "3", medidas: "",
+    promo_ativa: "1", promo_qtd: "3", promo_preco: "100", promo_titulo: "Promoção de lançamento",
+    promo_texto: "Para comemorar nossa estreia, preparamos uma oferta especial para você!",
   };
 
   const useSupabase = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
@@ -58,7 +60,7 @@
   function normalize(p) {
     return {
       id: p.id, name: p.name || "", price: Number(p.price) || 0, description: p.description || "",
-      image: p.image || "", active: p.active !== false, sort: Number(p.sort) || 0,
+      image: p.image || "", active: p.active !== false, promo: p.promo !== false, sort: Number(p.sort) || 0,
       colors: Array.isArray(p.colors) ? p.colors : [], sizes: Array.isArray(p.sizes) ? p.sizes : [],
       stock: p.stock && typeof p.stock === "object" ? p.stock : {},
     };
@@ -169,7 +171,7 @@
         customer_name: String(o.customer_name || "").slice(0, 120),
         note: String(o.note || "").slice(0, 500),
         payment: String(o.payment || "").slice(0, 60),
-        items: o.items, total: Number(o.total) || 0, status: "novo",
+        items: o.items, total: Number(o.total) || 0, discount: Number(o.discount) || 0, status: "novo",
       };
       if (sb) {
         const { error } = await sb.from("orders").insert(row);
@@ -241,6 +243,29 @@
   Store.esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   Store.safeUrl = (u) => (/^(https:\/\/|img\/|data:image\/)/.test(String(u || "")) ? u : "");
   Store.qty = (p, color, size) => Number(p.stock[color + "|" + size] || 0);
+  // Promoção "leve N por R$ X": agrupa as peças participantes (as mais caras primeiro)
+  Store.promoInfo = (settings) => {
+    const on = String(settings.promo_ativa) === "1";
+    const qtd = parseInt(settings.promo_qtd, 10), preco = Number(String(settings.promo_preco).replace(",", "."));
+    return { on: on && qtd >= 2 && preco > 0, qtd, preco };
+  };
+  Store.calcCart = (lines, settings) => {
+    // lines: [{price, qty, promo}]
+    const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
+    const pr = Store.promoInfo(settings);
+    let discount = 0, groups = 0, eligible = 0;
+    if (pr.on) {
+      const units = [];
+      lines.forEach((l) => { if (l.promo) for (let i = 0; i < l.qty; i++) units.push(l.price); });
+      eligible = units.length;
+      units.sort((a, b) => b - a);
+      groups = Math.floor(units.length / pr.qtd);
+      const full = units.slice(0, groups * pr.qtd).reduce((a, b) => a + b, 0);
+      discount = Math.max(0, Math.round((full - groups * pr.preco) * 100) / 100);
+    }
+    const missing = pr.on && eligible > 0 ? (pr.qtd - (eligible % pr.qtd)) % pr.qtd : 0;
+    return { subtotal, discount, total: subtotal - discount, groups, eligible, missing, promo: pr };
+  };
   Store.totalQty = (p) => Object.values(p.stock || {}).reduce((a, b) => a + (Number(b) || 0), 0);
 
   window.FaseStore = Store;
